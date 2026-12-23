@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Traço a Traço - Artista</title>
+<style>
+:root{--bg:#e8e6e1;--fg:#222;--card:#fff;--a:#2f4858;--afg:#fff;--soft:#d4d0c8;--hot:#c22d63}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#191b1d;--fg:#eee;--card:#27292c;--a:#9cc3d5;--afg:#10181d;--soft:#3a3d41;--hot:#ff7aa8;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#191b1d;--fg:#eee;--card:#27292c;--a:#9cc3d5;--afg:#10181d;--soft:#3a3d41;--hot:#ff7aa8;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}
+main{max-width:620px;margin:auto;padding-block:12px 24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:center}h1{font-size:20px;margin:0}
+.say{background:var(--card);border-radius:14px;padding:12px;margin:10px 0;font-size:18px}.say small{display:block;margin-top:6px;opacity:.75}
+.paper{background:#fbfaf6;border-radius:14px;overflow:hidden}svg{display:block;width:100%;height:auto}
+.bar{height:8px;background:var(--soft);border-radius:8px;margin-top:8px}.bar i{display:block;height:100%;background:var(--a);border-radius:8px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+button{font:600 16px system-ui,sans-serif;border:0;border-radius:12px;min-height:50px;background:var(--a);color:var(--afg)}button.alt{background:var(--card);color:var(--fg)}button:disabled{opacity:.4}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.tabs button{background:var(--card);color:var(--fg);padding:0}.tabs button[aria-pressed=true]{background:var(--a);color:var(--afg)}
+.back{display:flex;align-items:center;min-height:50px;padding:0 14px;border-radius:12px;background:var(--card);color:var(--fg);text-decoration:none;font-weight:600}
+</style>
+</head>
+<body style="margin:0">
+<main>
+<div class="top"><a class="back" href="./">Mapa</a><h1>Artista</h1><button class="alt" id="voz">Voz: sim</button></div>
+<div class="tabs" id="tabs"></div>
+<div class="bar"><i id="pb"></i></div>
+<div class="say"><span id="txt"></span><small id="lapis"></small></div>
+<div class="paper" id="p"></div>
+<div class="row"><button class="alt" id="ouvir">Ouvir de novo</button><button class="alt" id="dest">Destaque: sim</button><button class="alt" id="ant">Voltar</button><button id="prox">Próximo</button></div>
+<div class="row"><button class="alt" id="fim">Ver pronto</button><button class="alt" id="ini">Recomeçar</button></div>
+</main>
+<script>
+const D=[["Cavalo","cavalo"],["Gato","gato"],["Tigre","tigre"]];let S=[],cur=0;
+const $=id=>document.getElementById(id);
+let n=0,voz=true,dest=true;
+const cv=document.createElement("canvas");cv.width=900;cv.height=1050;cv.style.cssText="display:block;width:100%;height:auto";cv.setAttribute("role","img");
+const tmp=document.createElement("canvas");tmp.width=900;tmp.height=1050;
+let IM=[];const load=()=>IM=S.map(s=>[s.d,s.l].map(u=>{if(!u)return null;const im=new Image();im.src=u;return im}));
+let turn=0;
+async function draw(){
+ const me=++turn;
+ await Promise.all(IM.slice(0,n+1).flat().filter(Boolean).map(i=>i.decode().catch(()=>{})));
+ if(me!==turn)return;
+ const x=cv.getContext("2d"),erased=S.slice(0,n+1).some(s=>s.e);
+ x.fillStyle="#f4f2ec";x.fillRect(0,0,900,1050);
+ S.slice(0,n+1).forEach((s,i)=>{if(erased&&s.g)return;
+  const hot=dest&&i===n&&n<S.length-1;
+  IM[i].forEach(im=>{if(!im)return;
+   if(!hot){x.drawImage(im,0,0);return}
+   const t=tmp.getContext("2d");t.globalCompositeOperation="source-over";t.clearRect(0,0,900,1050);t.drawImage(im,0,0);
+   t.globalCompositeOperation="source-in";t.fillStyle="#c81f68";t.fillRect(0,0,900,1050);x.drawImage(tmp,0,0)})});
+ cv.setAttribute("aria-label",D[cur][0]+", passo "+(n+1));
+}
+$("p").appendChild(cv);
+function say(){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(S[n].t);u.lang="pt-BR";u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
+function show(speak){
+ passo[D[cur][1]]=n;try{localStorage.setItem("traco-artista",JSON.stringify(passo))}catch(e){}
+ $("txt").textContent=S[n].t;$("lapis").textContent=`Passo ${n+1} de ${S.length} · Lápis: ${S[n].p}`;
+ $("pb").style.width=(n+1)/S.length*100+"%";$("ant").disabled=!n;$("prox").disabled=n===S.length-1;draw();if(speak&&voz)say();
+}
+$("prox").onclick=()=>{if(n<S.length-1){n++;show(1)}};
+$("ant").onclick=()=>{if(n){n--;show(1)}};
+$("ouvir").onclick=say;
+$("voz").onclick=()=>{voz=!voz;$("voz").textContent="Voz: "+(voz?"sim":"não");try{speechSynthesis.cancel()}catch(e){}};
+$("dest").onclick=()=>{dest=!dest;$("dest").textContent="Destaque: "+(dest?"sim":"não");draw()};
+$("fim").onclick=()=>{n=S.length-1;show(0)};
+$("ini").onclick=()=>{n=0;show(1)};
+let passo={};try{passo=JSON.parse(localStorage.getItem("traco-artista"))||{}}catch(e){}
+async function pick(i){
+ cur=i;[...$("tabs").children].forEach((b,x)=>b.setAttribute("aria-pressed",x===i));
+ try{speechSynthesis.cancel()}catch(e){}
+ $("txt").textContent="Carregando o desenho...";$("lapis").textContent="";$("prox").disabled=$("ant").disabled=true;
+ let s;try{s=(await(await fetch("artista/"+D[i][1]+".json")).json())}catch(e){if(cur===i)$("txt").textContent="Não consegui carregar. Confira a internet e toque de novo no animal.";return}
+ if(cur!==i)return;
+ S=s;n=Math.min(passo[D[i][1]]||0,S.length-1);load();show(0);
+}
+D.forEach((d,i)=>{const b=document.createElement("button");b.textContent=d[0];b.onclick=()=>pick(i);$("tabs").appendChild(b)});
+pick(0);
+</script>
+
+</body>
+</html>

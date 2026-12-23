@@ -100,6 +100,7 @@ function home(){
  const med=[["★","Primeiro traço",d>=1],["✿","10 desenhos",d>=10],["♛","40 desenhos",d>=40],["◉","Primeira foto",Object.keys(st.fotos).length>0],["☀","5 dias desenhando",Object.keys(st.dias).length>=5],["❖","Um de cada tema",TEMAS.every((_,t)=>L.some(l=>l.t===t&&st.done[l.n]))]];
  app.innerHTML=`<div class="top"><h1>Traço a Traço</h1><span class="pill">${d}/${L.length}</span></div>
  <p>Pegue lápis, papel e lápis de cor.</p>
+ <button class="wide" id="art" style="width:100%;margin:8px 0">Artista: animais a lápis</button>
  <button class="wide" id="dia">Desafio do dia: ${dia.n}</button>
  <div class="row"><button class="alt" id="tec">Técnicas</button><button class="alt" id="inv">Criar o meu</button></div>
  <h2>Mapa</h2><div class="tabs">${TEMAS.map((t,i)=>`<button class="alt" aria-pressed="${i===tema}" data-t="${i}">${t}</button>`).join("")}</div>
@@ -109,7 +110,7 @@ function home(){
  <button class="alt wide" id="pais">Área dos pais</button>`;
  app.querySelectorAll(".node").forEach(b=>b.onclick=()=>step(byName(b.dataset.n),0));
  app.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tema=+b.dataset.t;const y=scrollY;home();scrollTo(0,y)});
- $("dia").onclick=()=>step(dia,0);$("tec").onclick=tecnicas;$("inv").onclick=criar;$("pais").onclick=pais;
+ $("dia").onclick=()=>step(dia,0);$("tec").onclick=tecnicas;$("inv").onclick=criar;$("pais").onclick=pais;$("art").onclick=()=>location.href="artista.html";
 }
 function step(l,n){
  const last=n===l.s.length-1,txt=l.s[n][0];
